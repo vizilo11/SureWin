@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nyerj minél többet!</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #f4f4f9;
+        }
+        table {
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            width: 400px;
+            background-color: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        input[type="number"] {
+            width: 80px;
+            padding: 5px;
+            text-align: right;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+        button:disabled {
+            background-color: #a0c9f8;
+            cursor: not-allowed;
+        }
+        #eredmeny {
+            margin-top: 20px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+            padding: 10px;
+            background-color: #e9ecef;
+            border-radius: 5px;
+        }
+        .multiplier {
+            font-size: 0.8em;
+            color: #666;
+            display: block;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Maximalizáld a biztos nyereményt</h1>
+    <p>Tölts ki <b>oszloponként pontosan egy</b> mezőt, és legyen a mezőkbe írt számok összege pontosan <b>100 000</b>. (Csak egész számokat lehet beírni.)</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th></th>
+                <th>1</th>
+                <th>X</th>
+                <th>2</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>RapidTipp</td>
+                <td>
+                    <span class="multiplier">Odds: 1.30</span>
+                    <input type="number" id="input_0_0" min="0" step="1" data-multiplier="1.3" oninput="ellenorzes(0, 0)">
+                </td>
+                <td>
+                    <span class="multiplier">Odds: 5.00</span>
+                    <input type="number" id="input_0_1" min="0" step="1" data-multiplier="5" oninput="ellenorzes(0, 1)">
+                </td>
+                <td>
+                    <span class="multiplier">Odds: 12.00</span>
+                    <input type="number" id="input_0_2" min="0" step="1" data-multiplier="12" oninput="ellenorzes(0, 2)">
+                </td>
+            </tr>
+            <tr>
+                <td>PrimeOdds</td>
+                <td>
+                    <span class="multiplier">Odds: 1.35</span>
+                    <input type="number" id="input_1_0" min="0" step="1" data-multiplier="1.35" oninput="ellenorzes(1, 0)">
+                </td>
+                <td>
+                    <span class="multiplier">Odds: 4.60</span>
+                    <input type="number" id="input_1_1" min="0" step="1" data-multiplier="4.6" oninput="ellenorzes(1, 1)">
+                </td>
+                <td>
+                    <span class="multiplier">Odds: 10.00</span>
+                    <input type="number" id="input_1_2" min="0" step="1" data-multiplier="10" oninput="ellenorzes(1, 2)">
+                </td>
+            </tr>
+            <tr>
+                <td>SprintBet</td>
+                <td>
+                    <span class="multiplier">Odds: 1.25</span>
+                    <input type="number" id="input_2_0" min="0" step="1" data-multiplier="1.25" oninput="ellenorzes(2, 0)">
+                </td>
+                <td>
+                    <span class="multiplier">Odds: 6.00</span>
+                    <input type="number" id="input_2_1" min="0" step="1" data-multiplier="6" oninput="ellenorzes(2, 1)">
+                </td>
+                <td>
+                    <span class="multiplier">Odds: 11.00</span>
+                    <input type="number" id="input_2_2" min="0" step="1" data-multiplier="11" oninput="ellenorzes(2, 2)">
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <button id="szamologomb" onclick="szamolMinimumnak()" disabled>
+        Nyeremény a legrosszabb esetben
+    </button>
+
+    <div id="eredmeny"></div>
+
+    <script>
+        // Mátrix a szorzókkal a könnyebb hozzáférés érdekében
+        const multipliers = [
+            [1.3, 5, 12],
+            [1.35, 4.6, 10],
+            [1.25, 6, 11]
+        ];
+
+        const targetSum = 100000;
+        const inputFields = []; // Gyűjtemény a beviteli mezőkből
+
+        // Inicializáljuk a beviteli mezőket (0-2 sor, 0-2 oszlop)
+        for (let i = 0; i < 3; i++) {
+            inputFields[i] = [];
+            for (let j = 0; j < 3; j++) {
+                inputFields[i][j] = document.getElementById(`input_${i}_${j}`);
+            }
+        }
+
+        const szamoloGomb = document.getElementById('szamologomb');
+        const eredmenyDiv = document.getElementById('eredmeny');
+
+        /**
+         * Ellenőrzi a kitöltési és összeadási feltételeket, és frissíti a gomb állapotát.
+         * @param {number} row A jelenlegi beviteli mező sora.
+         * @param {number} col A jelenlegi beviteli mező oszlopa.
+         */
+        function ellenorzes(row, col) {
+
+            // 1. Oszloponkénti kitöltés ellenőrzése
+            let validColumns = 0; // Hány oszlopban van kitöltve PONTOSAN 1 mező
+            let osszeg = 0;
+            let osszegValid = false;
+            let mindenOszlopbanEgyMezo = true;
+
+            for (let j = 0; j < 3; j++) { // oszlopok (j)
+                let kitoltottMezokSzamaOszlopban = 0;
+                let kitoltErtek = 0;
+
+                for (let i = 0; i < 3; i++) { // sorok (i)
+                    let input = inputFields[i][j];
+                    let ertek = parseInt(input.value);
+
+                    // Csak egész számokat fogadunk el, és 0 alatti értékeket 0-ra állítjuk
+                    if (input.value !== '' && (!Number.isInteger(ertek) || ertek < 0)) {
+                         input.value = Math.max(0, Math.floor(ertek));
+                         ertek = parseInt(input.value);
+                    }
+
+                    if (!isNaN(ertek) && ertek > 0) {
+                        kitoltottMezokSzamaOszlopban++;
+                        kitoltErtek = ertek; // Ezt az értéket fogjuk hozzáadni az összeghez
+                    } else if (input.value === '') {
+                        // Ha üres, hagyjuk, de biztosítjuk, hogy a belső érték 0 vagy NaN
+                        input.value = '';
+                    }
+                }
+
+                if (kitoltottMezokSzamaOszlopban === 1) {
+                    validColumns++;
+                    osszeg += kitoltErtek;
+                } else if (kitoltottMezokSzamaOszlopban > 1) {
+                    mindenOszlopbanEgyMezo = false;
+                    // Ha egynél több van kitöltve egy oszlopban, az már hiba, és nem kell tovább menni
+                    break;
+                } else {
+                    // Ha nulla van kitöltve egy oszlopban
+                    mindenOszlopbanEgyMezo = false;
+                }
+            }
+
+            // 2. Összeg és kitöltött mezők száma ellenőrzése
+            // A feltételek:
+            // a) Pontosan 3 mező van kitöltve (mindhárom oszlopban 1-1) -> validColumns === 3
+            // b) Az összeg pontosan 100 000 -> osszeg === targetSum
+
+            const teljesulnekAFeltelek = mindenOszlopbanEgyMezo && validColumns === 3 && osszeg === targetSum;
+
+            szamoloGomb.disabled = !teljesulnekAFeltelek;
+
+            // Üzenet a felhasználónak
+            let uzenet = '';
+            if (teljesulnekAFeltelek) {
+                uzenet = `✅ Minden feltétel teljesül.`;
+            } else if (validColumns < 3) {
+                uzenet = `Még nincs kitöltve minden oszlopban egy mező, vagy egy oszlopban túl sok van. (Kitöltött oszlopok: ${validColumns}/3)`;
+            } else if (osszeg !== targetSum) {
+                uzenet = `A beírt számok összege nem 100 000. (Jelenlegi összeg: ${osszeg})`;
+            } else {
+                 uzenet = `Ellenőrizd a bevitelt! (Összeg: ${osszeg}, Kitöltött oszlopok: ${validColumns}/3)`;
+            }
+
+            eredmenyDiv.innerHTML = uzenet;
+        }
+
+        /**
+         * Kiszámolja a beírt számok és a hozzájuk tartozó szorzók szorzatainak minimumát.
+         */
+        function szamolMinimumnak() {
+            if (szamoloGomb.disabled) {
+                eredmenyDiv.innerHTML = 'Kérem, előbb teljesítsd a feltételeket a számításhoz!';
+                return;
+            }
+
+            let szorzatok = [];
+            let minimumSzorzat = Infinity;
+            let minimumMezo = '';
+
+            for (let j = 0; j < 3; j++) { // oszlopok (j)
+                for (let i = 0; i < 3; i++) { // sorok (i)
+                    let input = inputFields[i][j];
+                    let ertek = parseInt(input.value);
+
+                    if (!isNaN(ertek) && ertek > 0) {
+                        const szorzo = multipliers[i][j];
+                        // Szorzat kiszámítása
+                        const szorzat = ertek * szorzo;
+
+                        szorzatok.push({
+                            ertek: ertek,
+                            szorzo: szorzo,
+                            szorzat: szorzat,
+                            hely: `(Sor: ${i+1}, Oszlop: ${j+1})`
+                        });
+
+                        // Minimum meghatározása
+                        if (szorzat < minimumSzorzat) {
+                            minimumSzorzat = szorzat;
+                            minimumMezo = `A ${i+1}. sor, ${j+1}. oszlopban lévő mezőben (${ertek} * ${szorzo})`;
+                        }
+                    }
+                }
+            }
+
+            if (szorzatok.length === 3) {
+                let eredmenyHTML = `<h3>✅ Eredmény</h3>`;
+                eredmenyHTML += `<ul>`;
+                eredmenyHTML += `</ul>`;
+                eredmenyHTML += `<p>A nyeremény a legrosszabb esetben: ${minimumSzorzat.toFixed(2)}.</p>`;
+                szorzatok.forEach(item => {
+                    eredmenyHTML += `<li>${item.ertek} ⋅ ${item.szorzo} = ${item.szorzat.toFixed(2)}</li>`;
+                });
+
+                eredmenyDiv.innerHTML = eredmenyHTML;
+            } else {
+                 eredmenyDiv.innerHTML = 'Hiba a kitöltésben a számításkor. Ellenőrizze a beviteli mezőket.';
+            }
+        }
+
+        // Kezdeti ellenőrzés a gomb inaktív állapotának biztosításához
+        ellenorzes(0, 0);
+    </script>
+
+</body>
+</html>
